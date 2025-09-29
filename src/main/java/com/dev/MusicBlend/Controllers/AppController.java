@@ -1,0 +1,77 @@
+package com.dev.MusicBlend.Controllers;
+
+import com.dev.MusicBlend.Models.CommentsModel;
+import com.dev.MusicBlend.Models.LogModel;
+import com.dev.MusicBlend.Models.MusicModel;
+
+import com.dev.MusicBlend.Repo.CommentsRepository;
+import com.dev.MusicBlend.Repo.LogRepository;
+import com.dev.MusicBlend.Repo.MusicRepository;
+import com.dev.MusicBlend.algorithm.algorithmBlender;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/app")
+public class AppController {
+    @Autowired
+    MusicRepository musicRepo;
+    @Autowired
+    LogRepository Log;
+
+    LogModel Date = new LogModel();
+    @Autowired
+    CommentsRepository CommentsRepo;
+    algorithmBlender ab = new algorithmBlender();
+    @GetMapping("/feed")
+    public  Map<String, Integer> showMusics(){
+        Iterable<MusicModel> listMusic = musicRepo.findAll();
+        //return (Iterable<MusicModel>) ab.algorithmCalc(listMusic);
+
+        return ab.algorithmCalc(listMusic);
+    }
+
+
+    @PostMapping(path="/like/{id}")
+    public String LikeMusicById(@PathVariable int id) {
+        MusicModel musicToUpdate = musicRepo.findById(id);
+        int numberLikes = musicToUpdate.getNumberOfLikes();
+        musicToUpdate.setNumberOfLikes(numberLikes + 1);
+        musicRepo.save(musicToUpdate);
+        LogModel logData = new LogModel("app/like/{id}" , "App" , Date.getTimeNow() );
+        Log.save(logData);
+        return "Changed Music!";
+    }
+
+    @PostMapping(path="/comment/{id}")
+    public String CommentMusicById(@PathVariable int id) {
+        MusicModel musicToUpdate = musicRepo.findById(id);
+        int numberComments = musicToUpdate.getNumberOfComments();
+        musicToUpdate.setNumberOfComments(numberComments + 1);
+        musicRepo.save(musicToUpdate);
+        LogModel logData = new LogModel("app/comment/{id}" , "App" , Date.getTimeNow() );
+        Log.save(logData);
+        return "Changed Music!";
+    }
+
+    //Creates a comment on the Music of IdMúsic = id
+    @PostMapping(path="/createComment/{id}")
+    public String createComment(@PathVariable int id,
+                                @RequestParam(name="Comment")String Comment){
+        CommentsModel comment = new CommentsModel(Comment , id );
+        CommentsRepo.save(comment);
+        LogModel logData = new LogModel("app/createComment/{id}" , "App" , Date.getTimeNow() );
+        Log.save(logData);
+        return Comment;
+    }
+
+    @GetMapping(path="/getComments/{MusicId}")
+    public String getCommentsByMusicId(@PathVariable int MusicId){
+
+        return "a";
+    }
+
+
+}
